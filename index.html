@@ -492,6 +492,7 @@
     .cat-row {
       display: flex;
       justify-content: space-between;
+      align-items: center;
       padding: 6px 0;
       border-bottom: 1px dashed rgba(148, 163, 184, 0.2);
       font-size: 14px;
@@ -676,6 +677,31 @@
         <button id="copyWppBtn" class="big-btn btn-wpp" type="button">📋 Copiar resumo para WhatsApp</button>
       </div>
 
+      <div class="panel">
+        <h2>🧾 Fechamento Real (Notinhas)</h2>
+        <div id="receiptsList"></div>
+        <div class="cat-row" style="margin-top:8px; border-top:1px solid var(--border); padding-top:8px;">
+          <span>Total Real Pago</span>
+          <strong id="realTotalVal" style="color:var(--green);">R$ 0,00</strong>
+        </div>
+        <div class="cat-row">
+          <span>Rateio Real (÷ 11)</span>
+          <strong id="realPerPersonVal" style="color:var(--accent);">R$ 0,00</strong>
+        </div>
+        <div class="cat-row">
+          <span>Diferença vs. Estimado</span>
+          <strong id="realDiffVal">—</strong>
+        </div>
+        <div class="editor-only" style="margin-top:10px; display:grid; gap:6px;">
+          <input id="recDesc" type="text" placeholder="Ex: Atacadão / Mart Minas / Gelo posto" />
+          <div class="row-2">
+            <input id="recAmount" type="number" step="0.01" min="0" placeholder="Valor (R$)" />
+            <input id="recPayer" type="text" placeholder="Quem pagou?" />
+          </div>
+          <button id="addReceiptBtn" class="big-btn btn-sec" type="button" style="margin-top:2px;">+ Adicionar Notinha</button>
+        </div>
+      </div>
+
       <div class="panel editor-only">
         <h2>Backup / Restauração (JSON)</h2>
         <textarea id="backupArea" rows="4" placeholder="Cole um backup JSON aqui para restaurar..."></textarea>
@@ -751,7 +777,7 @@
       <h3>🔒 Desbloquear Modo Editor</h3>
       <div class="field">
         <label>Digite o PIN para editar e marcar itens</label>
-        <input id="pinInput" type="password" inputmode="numeric" placeholder="PIN (ex: 1234)" /
+        <input id="pinInput" type="password" inputmode="numeric" placeholder="Digite o PIN" />
       </div>
       <div class="modal-actions">
         <button id="cancelPinBtn" class="big-btn btn-sec" type="button" style="margin-top:0;flex:1;">Cancelar</button>
@@ -846,7 +872,7 @@
       "Extras / Opcionais"
     ];
 
-    let state = { items: structuredClone(DEFAULT_ITEMS), updatedAt: 0 };
+    let state = { items: structuredClone(DEFAULT_ITEMS), receipts: [], updatedAt: 0 };
     let currentFilter = "all";
     let searchQuery = "";
     let pollTimer = null;
@@ -888,6 +914,7 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.items)) {
+            if (!Array.isArray(parsed.receipts)) parsed.receipts = [];
             state = parsed;
             return true;
           }
@@ -924,6 +951,7 @@
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
         if (data && Array.isArray(data.items)) {
+          if (!Array.isArray(data.receipts)) data.receipts = [];
           if ((data.updatedAt || 0) > (state.updatedAt || 0)) {
             state = data;
             saveLocal();
@@ -949,6 +977,7 @@
               const payload = JSON.parse(ev.data);
               const data = payload && payload.data ? payload.data : null;
               if (data && Array.isArray(data.items) && (data.updatedAt || 0) > (state.updatedAt || 0)) {
+                if (!Array.isArray(data.receipts)) data.receipts = [];
                 state = data;
                 saveLocal();
                 render();
@@ -1109,6 +1138,38 @@
         row.innerHTML = `<span>${cat}</span><strong>${fmt(sum)}</strong>`;
         box.appendChild(row);
       });
+      renderReceipts();
+    }
+
+    function renderReceipts() {
+      if (!Array.isArray(state.receipts)) state.receipts = [];
+      const list = $("receiptsList");
+      if (!list) return;
+      list.innerHTML = "";
+      if (!state.receipts.length) {
+        list.innerHTML = `<div style="font-size:13px;color:var(--muted);padding:4px 0;">Nenhuma notinha lançada ainda.</div>`;
+      } else {
+        state.receipts.forEach(r => {
+          const row = document.createElement("div");
+          row.className = "cat-row";
+          row.innerHTML = `
+            <span>${r.desc}${r.payer ? ` <small style="color:var(--accent)">(${r.payer})</small>` : ""}</span>
+            <span style="display:flex;align-items:center;gap:8px;">
+              <strong>${fmt(r.amount)}</strong>
+              <button class="mini-btn editor-only" data-delrec="${r.id}" style="min-height:28px;padding:0 8px;color:var(--red);">×</button>
+            </span>
+          `;
+          list.appendChild(row);
+        });
+      }
+      const realTotal = state.receipts.reduce((s, r) => s + Number(r.amount || 0), 0);
+      const estTotal = state.items.reduce((s, it) => s + itemSubtotal(it), 0);
+      const diff = realTotal - estTotal;
+      $("realTotalVal").textContent = fmt(realTotal);
+      $("realPerPersonVal").textContent = fmt(realTotal / PEOPLE);
+      const diffEl = $("realDiffVal");
+      diffEl.textContent = realTotal > 0 ? (diff >= 0 ? "+" : "") + fmt(diff) : "—";
+      diffEl.style.color = diff > 0 ? "var(--red)" : diff < 0 ? "var(--green)" : "var(--muted)";
     }
 
     // AUTH (PIN)
@@ -1135,6 +1196,29 @@
       } else {
         showToast("PIN incorreto!");
       }
+    });
+
+    // NOTINHAS
+    $("addReceiptBtn")?.addEventListener("click", () => {
+      if (!isEditor) return;
+      const desc = $("recDesc").value.trim() || "Compra";
+      const amount = Number($("recAmount").value);
+      const payer = $("recPayer").value.trim();
+      if (!amount || amount <= 0) return showToast("Digite um valor válido!");
+      if (!Array.isArray(state.receipts)) state.receipts = [];
+      state.receipts.push({ id: "rec_" + Date.now(), desc, amount, payer });
+      $("recDesc").value = "";
+      $("recAmount").value = "";
+      $("recPayer").value = "";
+      mutateAndSync();
+      showToast("Notinha adicionada!");
+    });
+    $("receiptsList")?.addEventListener("click", e => {
+      const btn = e.target.closest("[data-delrec]");
+      if (!btn || !isEditor) return;
+      state.receipts = (state.receipts || []).filter(r => r.id !== btn.dataset.delrec);
+      mutateAndSync();
+      showToast("Notinha removida.");
     });
 
     // EVENTOS DELEGADOS
@@ -1241,15 +1325,15 @@
     // WHATSAPP
     $("copyWppBtn").addEventListener("click", () => {
       const total = state.items.reduce((s, it) => s + itemSubtotal(it), 0);
-      const perPerson = total / PEOPLE;
+      const realTotal = (state.receipts || []).reduce((s, r) => s + Number(r.amount || 0), 0);
       const lines = [
         "*🎉 Réveillon 2027 — Pouso Alegre (11 pessoas)*",
-        `Total estimado: *${fmt(total)}*`,
-        `Por pessoa (÷11): *${fmt(perPerson)}*`,
+        `Total estimado: *${fmt(total)}* (${fmt(total / PEOPLE)}/pessoa)`,
         `Meta: ${fmt(BUDGET)} (${BUDGET - total >= 0 ? "Folga de " + fmt(BUDGET - total) : "Estouro de " + fmt(total - BUDGET)})`,
+        realTotal > 0 ? `Total REAL pago: *${fmt(realTotal)}* (*${fmt(realTotal / PEOPLE)}/pessoa*)` : "",
         "",
         "*Por setor:*"
-      ];
+      ].filter(Boolean);
       CAT_ORDER.forEach(cat => {
         const sum = state.items.filter(it => it.cat === cat).reduce((s, it) => s + itemSubtotal(it), 0);
         if (sum > 0) lines.push(`• ${cat}: ${fmt(sum)}`);
@@ -1269,6 +1353,7 @@
       try {
         const parsed = JSON.parse($("backupArea").value);
         if (!Array.isArray(parsed.items)) throw new Error();
+        if (!Array.isArray(parsed.receipts)) parsed.receipts = [];
         state = parsed;
         mutateAndSync();
         showToast("Backup restaurado!");
@@ -1278,7 +1363,7 @@
     });
     $("resetBtn").addEventListener("click", () => {
       if (!confirm("Restaurar a lista padrão? Isso vai atualizar para todos.")) return;
-      state = { items: structuredClone(DEFAULT_ITEMS), updatedAt: Date.now() };
+      state = { items: structuredClone(DEFAULT_ITEMS), receipts: [], updatedAt: Date.now() };
       mutateAndSync();
       showToast("Lista padrão restaurada!");
     });
