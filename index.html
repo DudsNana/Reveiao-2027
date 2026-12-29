@@ -242,11 +242,11 @@
       gap: 6px;
       overflow-x: auto;
       padding-bottom: 6px;
-      margin-bottom: 10px;
+      margin-bottom: 6px;
       scrollbar-width: none;
     }
     .pills::-webkit-scrollbar { display: none; }
-    .pill {
+    .pill, .cat-pill {
       white-space: nowrap;
       background: var(--card);
       color: var(--muted);
@@ -261,6 +261,18 @@
       background: var(--text);
       color: #0f172a;
       border-color: var(--text);
+    }
+    .cat-pill {
+      padding: 6px 11px;
+      font-size: 12px;
+    }
+    .cat-pill.active {
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    .cat-pills-wrap {
+      margin-bottom: 10px;
     }
 
     /* SETORES E CARDS */
@@ -639,12 +651,16 @@
         <button id="openAddBtn" class="btn-add hide-in-quick editor-only" type="button" title="Adicionar item">+</button>
       </div>
 
+      <!-- FILTRO DE STATUS -->
       <div class="pills">
         <button class="pill active" data-filter="all">Todos</button>
         <button class="pill" data-filter="pending">Falta pegar</button>
         <button class="pill" data-filter="checked">No carrinho</button>
         <button class="pill" data-filter="owned">Já temos</button>
       </div>
+
+      <!-- FILTRO DE CATEGORIA -->
+      <div id="catPills" class="pills cat-pills-wrap"></div>
 
       <div id="checklistContainer"></div>
     </section>
@@ -872,8 +888,19 @@
       "Extras / Opcionais"
     ];
 
+    const CAT_SHORT = {
+      "Açougue e Churrasco": "🥩 Açougue",
+      "Bebidas Alcoólicas": "🍺 Bebidas",
+      "Não Alcoólicas e Gelo": "🧊 Não Alcoól.",
+      "Padaria e Frios": "🥖 Padaria",
+      "Hortifrúti": "🍋 Hortifrúti",
+      "Mercearia e Limpeza": "🛒 Mercearia",
+      "Extras / Opcionais": "✨ Extras"
+    };
+
     let state = { items: structuredClone(DEFAULT_ITEMS), receipts: [], updatedAt: 0 };
     let currentFilter = "all";
+    let currentCat = "all";
     let searchQuery = "";
     let pollTimer = null;
     let isSaving = false;
@@ -882,6 +909,24 @@
     const $ = id => document.getElementById(id);
     const fmt = v => "R$ " + Number(v || 0).toFixed(2).replace(".", ",");
     const fmtQty = v => (Math.round(v * 100) / 100).toString().replace(".", ",");
+
+    function renderCatPills() {
+      const wrap = $("catPills");
+      wrap.innerHTML = "";
+      const allBtn = document.createElement("button");
+      allBtn.className = "cat-pill" + (currentCat === "all" ? " active" : "");
+      allBtn.dataset.cat = "all";
+      allBtn.textContent = "Todas categorias";
+      wrap.appendChild(allBtn);
+
+      CAT_ORDER.forEach(cat => {
+        const b = document.createElement("button");
+        b.className = "cat-pill" + (currentCat === cat ? " active" : "");
+        b.dataset.cat = cat;
+        b.textContent = CAT_SHORT[cat] || cat;
+        wrap.appendChild(b);
+      });
+    }
 
     function applyEditorMode() {
       document.body.classList.toggle("viewer-mode", !isEditor);
@@ -1042,7 +1087,9 @@
       container.innerHTML = "";
       const q = searchQuery.trim().toLowerCase();
 
-      CAT_ORDER.forEach(cat => {
+      const catsToShow = currentCat === "all" ? CAT_ORDER : [currentCat];
+
+      catsToShow.forEach(cat => {
         let items = state.items.filter(it => it.cat === cat);
         if (q) items = items.filter(it => it.name.toLowerCase().includes(q) || (it.who || "").toLowerCase().includes(q));
         if (currentFilter === "pending") items = items.filter(it => !it.checked && !it.owned && it.qty > 0);
@@ -1238,6 +1285,15 @@
       else if (t.dataset.edit) { openModal(item); }
     });
 
+    // FILTRO DE CATEGORIA
+    $("catPills").addEventListener("click", e => {
+      const btn = e.target.closest(".cat-pill");
+      if (!btn) return;
+      currentCat = btn.dataset.cat;
+      renderCatPills();
+      renderChecklist();
+    });
+
     // ABAS
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -1274,7 +1330,7 @@
       $("modalTitle").textContent = item ? "Editar Item" : "Novo Item";
       $("editId").value = item ? item.id : "";
       $("editName").value = item ? item.name : "";
-      $("editCat").value = item ? item.cat : "Mercearia e Limpeza";
+      $("editCat").value = item ? item.cat : (currentCat !== "all" ? currentCat : "Mercearia e Limpeza");
       $("editQty").value = item ? item.qty : 1;
       $("editUnit").value = item ? item.unit : "un";
       $("editPrice").value = item ? item.price : 10;
@@ -1371,6 +1427,7 @@
     // INICIALIZAÇÃO
     applyEditorMode();
     loadLocal();
+    renderCatPills();
     render();
     connectRealtime();
   </script>
