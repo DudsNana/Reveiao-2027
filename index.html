@@ -33,6 +33,15 @@
       line-height: 1.35;
     }
 
+    /* BLOQUEIO NO MODO VIEWER */
+    body.viewer-mode .editor-only {
+      display: none !important;
+    }
+    body.viewer-mode .chk-btn {
+      pointer-events: none;
+      opacity: 0.7;
+    }
+
     /* HEADER FIXO */
     header {
       position: sticky;
@@ -47,18 +56,22 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       margin-bottom: 8px;
     }
     .brand {
       display: flex;
       flex-direction: column;
+      min-width: 0;
     }
     .brand h1 {
       margin: 0;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 800;
       letter-spacing: -0.2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .sync-badge {
       display: inline-flex;
@@ -73,24 +86,34 @@
     .sync-badge.syncing { color: var(--amber); }
     .sync-badge.offline { color: var(--red); }
 
-    .quick-btn {
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .top-btn {
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 0 12px;
-      min-height: 40px;
-      font-size: 13px;
+      padding: 0 10px;
+      min-height: 38px;
+      font-size: 12px;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       cursor: pointer;
     }
-    .quick-btn.active {
+    .top-btn.active {
       background: var(--amber);
       color: #0f172a;
       border-color: var(--amber);
+    }
+    .top-btn.editor-on {
+      background: var(--green-bg);
+      color: var(--green);
+      border-color: rgba(74, 222, 128, 0.5);
     }
 
     .metrics {
@@ -189,7 +212,7 @@
       gap: 8px;
       margin-bottom: 10px;
     }
-    input[type="search"], input[type="text"], input[type="number"], select, textarea {
+    input[type="search"], input[type="text"], input[type="number"], input[type="password"], select, textarea {
       width: 100%;
       background: var(--card);
       border: 1px solid var(--border);
@@ -562,15 +585,18 @@
     .hidden { display: none !important; }
   </style>
 </head>
-<body>
+<body class="viewer-mode">
 
   <header>
     <div class="header-top">
       <div class="brand">
-        <h1>🎉 Réveillon 2027 • Pouso Alegre</h1>
+        <h1>🎉 Réveillon 2027 • PA</h1>
         <div id="syncBadge" class="sync-badge syncing">🟡 Conectando...</div>
       </div>
-      <button id="quickModeBtn" class="quick-btn" type="button">⚡ Rápido</button>
+      <div class="header-actions">
+        <button id="authBtn" class="top-btn" type="button">🔒 Editar</button>
+        <button id="quickModeBtn" class="top-btn" type="button">⚡ Rápido</button>
+      </div>
     </div>
 
     <div class="metrics">
@@ -609,7 +635,7 @@
     <section id="tab-checklist">
       <div class="search-row">
         <input id="searchInput" type="search" placeholder="Buscar item (ex: alho, picanha, gelo)..." />
-        <button id="openAddBtn" class="btn-add hide-in-quick" type="button" title="Adicionar item">+</button>
+        <button id="openAddBtn" class="btn-add hide-in-quick editor-only" type="button" title="Adicionar item">+</button>
       </div>
 
       <div class="pills">
@@ -650,7 +676,7 @@
         <button id="copyWppBtn" class="big-btn btn-wpp" type="button">📋 Copiar resumo para WhatsApp</button>
       </div>
 
-      <div class="panel">
+      <div class="panel editor-only">
         <h2>Backup / Restauração (JSON)</h2>
         <textarea id="backupArea" rows="4" placeholder="Cole um backup JSON aqui para restaurar..."></textarea>
         <div class="row-2" style="margin-top:8px;">
@@ -719,11 +745,28 @@
     </div>
   </div>
 
+  <!-- MODAL PIN EDITOR -->
+  <div id="pinBackdrop" class="modal-backdrop">
+    <div class="modal">
+      <h3>🔒 Desbloquear Modo Editor</h3>
+      <div class="field">
+        <label>Digite o PIN para editar e marcar itens</label>
+        <input id="pinInput" type="password" inputmode="numeric" placeholder="PIN (ex: 2027)" />
+      </div>
+      <div class="modal-actions">
+        <button id="cancelPinBtn" class="big-btn btn-sec" type="button" style="margin-top:0;flex:1;">Cancelar</button>
+        <button id="confirmPinBtn" class="big-btn btn-wpp" type="button" style="margin-top:0;flex:1;">Desbloquear</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast"></div>
 
   <script>
     const BUDGET = 2200;
     const PEOPLE = 11;
+    const EDITOR_PIN = "2027"; // Altere o PIN aqui se quiser
+    const EDITOR_KEY = "reveillon_pa_is_editor";
     const STORAGE_KEY = "reveillon_pa_2027_v2";
     const FIREBASE_URL = "https://reveiao-2027-default-rtdb.firebaseio.com/reveillon2027/state.json";
 
@@ -808,10 +851,18 @@
     let searchQuery = "";
     let pollTimer = null;
     let isSaving = false;
+    let isEditor = localStorage.getItem(EDITOR_KEY) === "1";
 
     const $ = id => document.getElementById(id);
     const fmt = v => "R$ " + Number(v || 0).toFixed(2).replace(".", ",");
     const fmtQty = v => (Math.round(v * 100) / 100).toString().replace(".", ",");
+
+    function applyEditorMode() {
+      document.body.classList.toggle("viewer-mode", !isEditor);
+      const btn = $("authBtn");
+      btn.textContent = isEditor ? "🔓 Editor" : "🔒 Editar";
+      btn.classList.toggle("editor-on", isEditor);
+    }
 
     function showToast(msg) {
       const t = $("toast");
@@ -846,6 +897,7 @@
     }
 
     async function pushCloud() {
+      if (!isEditor) return;
       state.updatedAt = Date.now();
       saveLocal();
       isSaving = true;
@@ -878,8 +930,7 @@
             render();
           }
           setSyncBadge("live", "🟢 Ao vivo");
-        } else {
-          // Banco vazio: inicializa com os itens locais
+        } else if (isEditor) {
           await pushCloud();
         }
       } catch (err) {
@@ -923,6 +974,10 @@
     }
 
     function mutateAndSync() {
+      if (!isEditor) {
+        showToast("Modo visualização (🔒)");
+        return;
+      }
       render();
       pushCloud();
     }
@@ -966,8 +1021,6 @@
         if (currentFilter === "owned") items = items.filter(it => it.owned);
 
         if (!items.length) return;
-
-        // Ordena: não marcados primeiro
         items.sort((a, b) => Number(a.checked) - Number(b.checked));
 
         const secSub = items.reduce((s, it) => s + itemSubtotal(it), 0);
@@ -988,12 +1041,12 @@
           if (it.alertType === "beer" && it.qty <= 4 && !it.owned) {
             alertHtml = `<div class="alert-box">
               <span>⚠️ 4 fardos pode acabar rápido em 3 dias.</span>
-              <button class="alert-btn" data-bump="${it.id}" data-target="6">Subir p/ 6</button>
+              <button class="alert-btn editor-only" data-bump="${it.id}" data-target="6">Subir p/ 6</button>
             </div>`;
           } else if (it.alertType === "ice" && it.qty <= 15 && !it.owned) {
             alertHtml = `<div class="alert-box">
               <span>🧊 15 kg de gelo é no limite no calor.</span>
-              <button class="alert-btn" data-bump="${it.id}" data-target="25">Subir p/ 25 kg</button>
+              <button class="alert-btn editor-only" data-bump="${it.id}" data-target="25">Subir p/ 25 kg</button>
             </div>`;
           }
 
@@ -1003,14 +1056,14 @@
               <div class="item-info">
                 <div class="item-name">${it.name}</div>
                 <div class="item-meta">
-                  <span>${fmt(it.price)} / ${it.unit}</span>
+                  <span>${fmtQty(it.qty)} ${it.unit} • ${fmt(it.price)}/${it.unit}</span>
                   ${it.owned ? `<span class="tag tag-owned">Já temos</span>` : ""}
                   ${it.who ? `<span class="tag tag-who">${it.who}</span>` : ""}
                 </div>
               </div>
               <div class="item-subtotal">${it.owned ? "R$ 0,00" : fmt(itemSubtotal(it))}</div>
             </div>
-            <div class="item-controls hide-in-quick">
+            <div class="item-controls hide-in-quick editor-only">
               <div class="stepper">
                 <button class="step-btn" data-dec="${it.id}">−</button>
                 <div class="qty-label">${fmtQty(it.qty)} ${it.unit}</div>
@@ -1058,8 +1111,35 @@
       });
     }
 
+    // AUTH (PIN)
+    $("authBtn").addEventListener("click", () => {
+      if (isEditor) {
+        isEditor = false;
+        localStorage.setItem(EDITOR_KEY, "0");
+        applyEditorMode();
+        showToast("Voltou para Modo Visualização");
+      } else {
+        $("pinInput").value = "";
+        $("pinBackdrop").classList.add("open");
+        setTimeout(() => $("pinInput").focus(), 100);
+      }
+    });
+    $("cancelPinBtn").addEventListener("click", () => $("pinBackdrop").classList.remove("open"));
+    $("confirmPinBtn").addEventListener("click", () => {
+      if ($("pinInput").value === EDITOR_PIN) {
+        isEditor = true;
+        localStorage.setItem(EDITOR_KEY, "1");
+        $("pinBackdrop").classList.remove("open");
+        applyEditorMode();
+        showToast("Modo Editor liberado!");
+      } else {
+        showToast("PIN incorreto!");
+      }
+    });
+
     // EVENTOS DELEGADOS
     $("checklistContainer").addEventListener("click", e => {
+      if (!isEditor) return;
       const t = e.target.closest("button");
       if (!t) return;
       const id = t.dataset.toggle || t.dataset.inc || t.dataset.dec || t.dataset.own || t.dataset.edit || t.dataset.bump;
@@ -1204,6 +1284,7 @@
     });
 
     // INICIALIZAÇÃO
+    applyEditorMode();
     loadLocal();
     render();
     connectRealtime();
