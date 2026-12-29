@@ -688,7 +688,7 @@
         <h2>Resumo por Setor</h2>
         <div id="categoryBreakdown"></div>
         <div class="note">
-          ⚠️ <strong>Margem de balança (+5% a +8%):</strong> carnes e frios pesam diferente na hora (ex.: 1,000 kg virando 1,180 kg). Deixe ~R$ 100 a R$ 150 de folga dentro da meta de <strong>R$ 2.200,00</strong>.
+          ⚠️ <strong>Preços conservadores aplicados:</strong> os valores já incluem folga para a semana do Réveillon e variação de balança em carnes/frios. Meta total: <strong>R$ 2.200,00</strong>.
         </div>
         <button id="copyWppBtn" class="big-btn btn-wpp" type="button">📋 Copiar resumo para WhatsApp</button>
       </div>
@@ -809,73 +809,74 @@
     const PEOPLE = 11;
     const EDITOR_PIN = "2027"; // Altere o PIN aqui se quiser
     const EDITOR_KEY = "reveillon_pa_is_editor";
-    const STORAGE_KEY = "reveillon_pa_2027_v2";
+    const STORAGE_KEY = "reveillon_pa_2027_v3";
     const FIREBASE_URL = "https://reveiao-2027-default-rtdb.firebaseio.com/reveillon2027/state.json";
 
+    // PREÇOS CONSERVADORES (Atacadão Pouso Alegre - semana do Réveillon)
     const DEFAULT_ITEMS = [
       // Açougue e Churrasco
-      { id: "ac1", cat: "Açougue e Churrasco", name: "Contrafilé", qty: 3, unit: "kg", step: 0.5, price: 40, checked: false, owned: false, who: "" },
-      { id: "ac2", cat: "Açougue e Churrasco", name: "Fraldinha", qty: 1, unit: "kg", step: 0.5, price: 38, checked: false, owned: false, who: "" },
-      { id: "ac3", cat: "Açougue e Churrasco", name: "Picanha", qty: 1, unit: "kg", step: 0.5, price: 65, checked: false, owned: false, who: "" },
-      { id: "ac4", cat: "Açougue e Churrasco", name: "Coração", qty: 1, unit: "kg", step: 0.5, price: 27, checked: false, owned: false, who: "" },
-      { id: "ac5", cat: "Açougue e Churrasco", name: "Linguiça", qty: 3, unit: "kg", step: 0.5, price: 20, checked: false, owned: false, who: "" },
-      { id: "ac6", cat: "Açougue e Churrasco", name: "Pão de alho (pct c/ 5)", qty: 6, unit: "pct", step: 1, price: 11, checked: false, owned: false, who: "" },
-      { id: "ac7", cat: "Açougue e Churrasco", name: "Salsicha", qty: 3, unit: "pct", step: 1, price: 10, checked: false, owned: false, who: "" },
+      { id: "ac1", cat: "Açougue e Churrasco", name: "Contrafilé", qty: 3, unit: "kg", step: 0.5, price: 48, checked: false, owned: false, who: "" },
+      { id: "ac2", cat: "Açougue e Churrasco", name: "Fraldinha", qty: 1, unit: "kg", step: 0.5, price: 45, checked: false, owned: false, who: "" },
+      { id: "ac3", cat: "Açougue e Churrasco", name: "Picanha", qty: 1, unit: "kg", step: 0.5, price: 79, checked: false, owned: false, who: "" },
+      { id: "ac4", cat: "Açougue e Churrasco", name: "Coração", qty: 1, unit: "kg", step: 0.5, price: 32, checked: false, owned: false, who: "" },
+      { id: "ac5", cat: "Açougue e Churrasco", name: "Linguiça", qty: 3, unit: "kg", step: 0.5, price: 24, checked: false, owned: false, who: "" },
+      { id: "ac6", cat: "Açougue e Churrasco", name: "Pão de alho (pct c/ 5)", qty: 6, unit: "pct", step: 1, price: 13, checked: false, owned: false, who: "" },
+      { id: "ac7", cat: "Açougue e Churrasco", name: "Salsicha", qty: 3, unit: "pct", step: 1, price: 12, checked: false, owned: false, who: "" },
 
       // Bebidas Alcoólicas
-      { id: "be1", cat: "Bebidas Alcoólicas", name: "Cerveja Original 355ml", qty: 4, unit: "fardo", step: 1, price: 45, checked: false, owned: false, who: "", alertType: "beer" },
-      { id: "be2", cat: "Bebidas Alcoólicas", name: "Cachaça", qty: 2, unit: "L", step: 1, price: 20, checked: false, owned: false, who: "" },
-      { id: "be3", cat: "Bebidas Alcoólicas", name: "Vodka (a comprar)", qty: 1, unit: "L", step: 1, price: 32, checked: false, owned: false, who: "" },
-      { id: "be4", cat: "Bebidas Alcoólicas", name: "Vodka (já temos)", qty: 2, unit: "L", step: 1, price: 32, checked: false, owned: true, who: "Já temos" },
-      { id: "be5", cat: "Bebidas Alcoólicas", name: "Gin", qty: 0, unit: "L", step: 1, price: 70, checked: false, owned: false, who: "" },
+      { id: "be1", cat: "Bebidas Alcoólicas", name: "Cerveja Original 355ml", qty: 4, unit: "fardo", step: 1, price: 50, checked: false, owned: false, who: "", alertType: "beer" },
+      { id: "be2", cat: "Bebidas Alcoólicas", name: "Cachaça", qty: 2, unit: "L", step: 1, price: 24, checked: false, owned: false, who: "" },
+      { id: "be3", cat: "Bebidas Alcoólicas", name: "Vodka (a comprar)", qty: 1, unit: "L", step: 1, price: 38, checked: false, owned: false, who: "" },
+      { id: "be4", cat: "Bebidas Alcoólicas", name: "Vodka (já temos)", qty: 2, unit: "L", step: 1, price: 38, checked: false, owned: true, who: "Já temos" },
+      { id: "be5", cat: "Bebidas Alcoólicas", name: "Gin", qty: 0, unit: "L", step: 1, price: 80, checked: false, owned: false, who: "" },
 
       // Não Alcoólicas e Gelo
-      { id: "na1", cat: "Não Alcoólicas e Gelo", name: "Gelo", qty: 15, unit: "kg", step: 5, price: 1.8, checked: false, owned: false, who: "", alertType: "ice" },
-      { id: "na2", cat: "Não Alcoólicas e Gelo", name: "Sprite Zero", qty: 8, unit: "L", step: 2, price: 4.5, checked: false, owned: false, who: "" },
-      { id: "na3", cat: "Não Alcoólicas e Gelo", name: "Coca Zero", qty: 4, unit: "L", step: 2, price: 5, checked: false, owned: false, who: "" },
-      { id: "na4", cat: "Não Alcoólicas e Gelo", name: "Sucos", qty: 3, unit: "L", step: 1, price: 7, checked: false, owned: false, who: "" },
-      { id: "na5", cat: "Não Alcoólicas e Gelo", name: "Energético 2L", qty: 10, unit: "L", step: 2, price: 6, checked: false, owned: false, who: "" },
-      { id: "na6", cat: "Não Alcoólicas e Gelo", name: "Água mineral 500ml", qty: 0, unit: "fardo", step: 1, price: 15, checked: false, owned: false, who: "" },
-      { id: "na7", cat: "Não Alcoólicas e Gelo", name: "Água Tônica", qty: 0, unit: "L", step: 1, price: 6, checked: false, owned: false, who: "" },
-      { id: "na8", cat: "Não Alcoólicas e Gelo", name: "Monster 473ml", qty: 0, unit: "un", step: 1, price: 7.5, checked: false, owned: false, who: "" },
+      { id: "na1", cat: "Não Alcoólicas e Gelo", name: "Gelo", qty: 15, unit: "kg", step: 5, price: 2.2, checked: false, owned: false, who: "", alertType: "ice" },
+      { id: "na2", cat: "Não Alcoólicas e Gelo", name: "Sprite Zero", qty: 8, unit: "L", step: 2, price: 5.2, checked: false, owned: false, who: "" },
+      { id: "na3", cat: "Não Alcoólicas e Gelo", name: "Coca Zero", qty: 4, unit: "L", step: 2, price: 5.8, checked: false, owned: false, who: "" },
+      { id: "na4", cat: "Não Alcoólicas e Gelo", name: "Sucos", qty: 3, unit: "L", step: 1, price: 8.5, checked: false, owned: false, who: "" },
+      { id: "na5", cat: "Não Alcoólicas e Gelo", name: "Energético 2L", qty: 10, unit: "L", step: 2, price: 7.5, checked: false, owned: false, who: "" },
+      { id: "na6", cat: "Não Alcoólicas e Gelo", name: "Água mineral 500ml", qty: 0, unit: "fardo", step: 1, price: 18, checked: false, owned: false, who: "" },
+      { id: "na7", cat: "Não Alcoólicas e Gelo", name: "Água Tônica", qty: 0, unit: "L", step: 1, price: 7, checked: false, owned: false, who: "" },
+      { id: "na8", cat: "Não Alcoólicas e Gelo", name: "Monster 473ml", qty: 0, unit: "un", step: 1, price: 9, checked: false, owned: false, who: "" },
 
       // Padaria e Frios
-      { id: "pf1", cat: "Padaria e Frios", name: "Pão francês", qty: 60, unit: "un", step: 5, price: 0.8, checked: false, owned: false, who: "" },
-      { id: "pf2", cat: "Padaria e Frios", name: "Pão de hot dog", qty: 30, unit: "un", step: 5, price: 0.7, checked: false, owned: false, who: "" },
-      { id: "pf3", cat: "Padaria e Frios", name: "Muçarela", qty: 1.5, unit: "kg", step: 0.5, price: 38, checked: false, owned: false, who: "" },
-      { id: "pf4", cat: "Padaria e Frios", name: "Presunto", qty: 1.2, unit: "kg", step: 0.2, price: 28, checked: false, owned: false, who: "" },
-      { id: "pf5", cat: "Padaria e Frios", name: "Ovos", qty: 36, unit: "un", step: 6, price: 0.75, checked: false, owned: false, who: "" },
-      { id: "pf6", cat: "Padaria e Frios", name: "Manteiga", qty: 1, unit: "pote", step: 1, price: 18, checked: false, owned: false, who: "" },
+      { id: "pf1", cat: "Padaria e Frios", name: "Pão francês", qty: 60, unit: "un", step: 5, price: 0.9, checked: false, owned: false, who: "" },
+      { id: "pf2", cat: "Padaria e Frios", name: "Pão de hot dog", qty: 30, unit: "un", step: 5, price: 0.8, checked: false, owned: false, who: "" },
+      { id: "pf3", cat: "Padaria e Frios", name: "Muçarela", qty: 1.5, unit: "kg", step: 0.5, price: 46, checked: false, owned: false, who: "" },
+      { id: "pf4", cat: "Padaria e Frios", name: "Presunto", qty: 1.2, unit: "kg", step: 0.2, price: 34, checked: false, owned: false, who: "" },
+      { id: "pf5", cat: "Padaria e Frios", name: "Ovos", qty: 36, unit: "un", step: 6, price: 0.85, checked: false, owned: false, who: "" },
+      { id: "pf6", cat: "Padaria e Frios", name: "Manteiga", qty: 1, unit: "pote", step: 1, price: 22, checked: false, owned: false, who: "" },
 
       // Hortifrúti
-      { id: "ho1", cat: "Hortifrúti", name: "Tomate", qty: 1, unit: "kg", step: 0.5, price: 8, checked: false, owned: false, who: "" },
-      { id: "ho2", cat: "Hortifrúti", name: "Limão", qty: 2, unit: "kg", step: 0.5, price: 6, checked: false, owned: false, who: "" },
-      { id: "ho3", cat: "Hortifrúti", name: "Alho (pacotão ~6 cab.)", qty: 1, unit: "pct", step: 1, price: 12, checked: false, owned: false, who: "" },
-      { id: "ho4", cat: "Hortifrúti", name: "Cebola inteira", qty: 6, unit: "un", step: 1, price: 1, checked: false, owned: false, who: "" },
-      { id: "ho5", cat: "Hortifrúti", name: "Abacaxi", qty: 6, unit: "un", step: 1, price: 7, checked: false, owned: false, who: "" },
-      { id: "ho6", cat: "Hortifrúti", name: "Polpa de fruta variada", qty: 30, unit: "un", step: 5, price: 2, checked: false, owned: false, who: "" },
+      { id: "ho1", cat: "Hortifrúti", name: "Tomate", qty: 1, unit: "kg", step: 0.5, price: 10, checked: false, owned: false, who: "" },
+      { id: "ho2", cat: "Hortifrúti", name: "Limão", qty: 2, unit: "kg", step: 0.5, price: 8, checked: false, owned: false, who: "" },
+      { id: "ho3", cat: "Hortifrúti", name: "Alho (pacotão ~6 cab.)", qty: 1, unit: "pct", step: 1, price: 15, checked: false, owned: false, who: "" },
+      { id: "ho4", cat: "Hortifrúti", name: "Cebola inteira", qty: 6, unit: "un", step: 1, price: 1.2, checked: false, owned: false, who: "" },
+      { id: "ho5", cat: "Hortifrúti", name: "Abacaxi", qty: 6, unit: "un", step: 1, price: 8.5, checked: false, owned: false, who: "" },
+      { id: "ho6", cat: "Hortifrúti", name: "Polpa de fruta variada", qty: 30, unit: "un", step: 5, price: 2.5, checked: false, owned: false, who: "" },
 
       // Mercearia e Limpeza
-      { id: "me1", cat: "Mercearia e Limpeza", name: "Arroz", qty: 2.5, unit: "kg", step: 0.5, price: 6, checked: false, owned: false, who: "" },
-      { id: "me2", cat: "Mercearia e Limpeza", name: "Açúcar", qty: 2, unit: "kg", step: 1, price: 4.5, checked: false, owned: false, who: "" },
-      { id: "me3", cat: "Mercearia e Limpeza", name: "Café", qty: 1, unit: "kg", step: 0.5, price: 26, checked: false, owned: false, who: "" },
-      { id: "me4", cat: "Mercearia e Limpeza", name: "Batata palha", qty: 1, unit: "kg", step: 0.5, price: 22, checked: false, owned: false, who: "" },
-      { id: "me5", cat: "Mercearia e Limpeza", name: "Ketchup", qty: 1, unit: "un", step: 1, price: 10, checked: false, owned: false, who: "" },
-      { id: "me6", cat: "Mercearia e Limpeza", name: "Maionese", qty: 1, unit: "un", step: 1, price: 11, checked: false, owned: false, who: "" },
-      { id: "me7", cat: "Mercearia e Limpeza", name: "Óleo", qty: 1, unit: "L", step: 1, price: 7, checked: false, owned: false, who: "" },
-      { id: "me8", cat: "Mercearia e Limpeza", name: "Sal grosso", qty: 0.5, unit: "kg", step: 0.5, price: 4, checked: false, owned: false, who: "" },
-      { id: "me9", cat: "Mercearia e Limpeza", name: "Canela", qty: 1, unit: "pct", step: 1, price: 5, checked: false, owned: false, who: "" },
-      { id: "me10", cat: "Mercearia e Limpeza", name: "Carvão", qty: 10, unit: "kg", step: 5, price: 5, checked: false, owned: false, who: "" },
-      { id: "me11", cat: "Mercearia e Limpeza", name: "Álcool", qty: 1, unit: "L", step: 1, price: 9, checked: false, owned: false, who: "" },
-      { id: "me12", cat: "Mercearia e Limpeza", name: "Papel toalha", qty: 4, unit: "rolo", step: 1, price: 3, checked: false, owned: false, who: "" },
-      { id: "me13", cat: "Mercearia e Limpeza", name: "Sacos de lixo 100L", qty: 0, unit: "pct", step: 1, price: 15, checked: false, owned: false, who: "" },
-      { id: "me14", cat: "Mercearia e Limpeza", name: "Guardanapos / Descartáveis", qty: 0, unit: "kit", step: 1, price: 20, checked: false, owned: false, who: "" },
+      { id: "me1", cat: "Mercearia e Limpeza", name: "Arroz", qty: 2.5, unit: "kg", step: 0.5, price: 7, checked: false, owned: false, who: "" },
+      { id: "me2", cat: "Mercearia e Limpeza", name: "Açúcar", qty: 2, unit: "kg", step: 1, price: 5.2, checked: false, owned: false, who: "" },
+      { id: "me3", cat: "Mercearia e Limpeza", name: "Café", qty: 1, unit: "kg", step: 0.5, price: 42, checked: false, owned: false, who: "" },
+      { id: "me4", cat: "Mercearia e Limpeza", name: "Batata palha", qty: 1, unit: "kg", step: 0.5, price: 26, checked: false, owned: false, who: "" },
+      { id: "me5", cat: "Mercearia e Limpeza", name: "Ketchup", qty: 1, unit: "un", step: 1, price: 12, checked: false, owned: false, who: "" },
+      { id: "me6", cat: "Mercearia e Limpeza", name: "Maionese", qty: 1, unit: "un", step: 1, price: 13, checked: false, owned: false, who: "" },
+      { id: "me7", cat: "Mercearia e Limpeza", name: "Óleo", qty: 1, unit: "L", step: 1, price: 8.5, checked: false, owned: false, who: "" },
+      { id: "me8", cat: "Mercearia e Limpeza", name: "Sal grosso", qty: 0.5, unit: "kg", step: 0.5, price: 5, checked: false, owned: false, who: "" },
+      { id: "me9", cat: "Mercearia e Limpeza", name: "Canela", qty: 1, unit: "pct", step: 1, price: 6, checked: false, owned: false, who: "" },
+      { id: "me10", cat: "Mercearia e Limpeza", name: "Carvão", qty: 10, unit: "kg", step: 5, price: 6, checked: false, owned: false, who: "" },
+      { id: "me11", cat: "Mercearia e Limpeza", name: "Álcool", qty: 1, unit: "L", step: 1, price: 11, checked: false, owned: false, who: "" },
+      { id: "me12", cat: "Mercearia e Limpeza", name: "Papel toalha", qty: 4, unit: "rolo", step: 1, price: 3.5, checked: false, owned: false, who: "" },
+      { id: "me13", cat: "Mercearia e Limpeza", name: "Sacos de lixo 100L", qty: 0, unit: "pct", step: 1, price: 18, checked: false, owned: false, who: "" },
+      { id: "me14", cat: "Mercearia e Limpeza", name: "Guardanapos / Descartáveis", qty: 0, unit: "kit", step: 1, price: 25, checked: false, owned: false, who: "" },
 
       // Extras / Opcionais
-      { id: "ex1", cat: "Extras / Opcionais", name: "Ingredientes Sobremesa", qty: 0, unit: "kit", step: 1, price: 75, checked: false, owned: false, who: "" },
-      { id: "ex2", cat: "Extras / Opcionais", name: "Fogos e Pirotecnia", qty: 0, unit: "kit", step: 1, price: 120, checked: false, owned: false, who: "" },
-      { id: "ex3", cat: "Extras / Opcionais", name: "Tabaco + Seda + Filtro", qty: 0, unit: "kit", step: 1, price: 35, checked: false, owned: false, who: "" },
-      { id: "ex4", cat: "Extras / Opcionais", name: "Vape / Pod descartável", qty: 0, unit: "un", step: 1, price: 90, checked: false, owned: false, who: "" }
+      { id: "ex1", cat: "Extras / Opcionais", name: "Ingredientes Sobremesa", qty: 0, unit: "kit", step: 1, price: 90, checked: false, owned: false, who: "" },
+      { id: "ex2", cat: "Extras / Opcionais", name: "Fogos e Pirotecnia", qty: 0, unit: "kit", step: 1, price: 140, checked: false, owned: false, who: "" },
+      { id: "ex3", cat: "Extras / Opcionais", name: "Tabaco + Seda + Filtro", qty: 0, unit: "kit", step: 1, price: 42, checked: false, owned: false, who: "" },
+      { id: "ex4", cat: "Extras / Opcionais", name: "Vape / Pod descartável", qty: 0, unit: "un", step: 1, price: 105, checked: false, owned: false, who: "" }
     ];
 
     const CAT_ORDER = [
@@ -1384,7 +1385,7 @@
       const realTotal = (state.receipts || []).reduce((s, r) => s + Number(r.amount || 0), 0);
       const lines = [
         "*🎉 Réveillon 2027 — Pouso Alegre (11 pessoas)*",
-        `Total estimado: *${fmt(total)}* (${fmt(total / PEOPLE)}/pessoa)`,
+        `Total estimado (conservador): *${fmt(total)}* (${fmt(total / PEOPLE)}/pessoa)`,
         `Meta: ${fmt(BUDGET)} (${BUDGET - total >= 0 ? "Folga de " + fmt(BUDGET - total) : "Estouro de " + fmt(total - BUDGET)})`,
         realTotal > 0 ? `Total REAL pago: *${fmt(realTotal)}* (*${fmt(realTotal / PEOPLE)}/pessoa*)` : "",
         "",
@@ -1418,7 +1419,7 @@
       }
     });
     $("resetBtn").addEventListener("click", () => {
-      if (!confirm("Restaurar a lista padrão? Isso vai atualizar para todos.")) return;
+      if (!confirm("Restaurar a lista padrão (preços conservadores)? Isso vai atualizar para todos.")) return;
       state = { items: structuredClone(DEFAULT_ITEMS), receipts: [], updatedAt: Date.now() };
       mutateAndSync();
       showToast("Lista padrão restaurada!");
