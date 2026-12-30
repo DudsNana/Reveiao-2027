@@ -515,7 +515,7 @@
       min-height: 46px;
       border: none;
       border-radius: 12px;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 800;
       cursor: pointer;
       margin-top: 8px;
@@ -690,7 +690,10 @@
         <div class="note">
           ⚠️ <strong>Preços conservadores aplicados:</strong> os valores já incluem folga para a semana do Réveillon e variação de balança em carnes/frios. Meta total: <strong>R$ 2.200,00</strong>.
         </div>
-        <button id="copyWppBtn" class="big-btn btn-wpp" type="button">📋 Copiar resumo para WhatsApp</button>
+        <div class="row-2" style="margin-top:8px;">
+          <button id="copyWppBtn" class="big-btn btn-wpp" type="button" style="margin-top:0;">📋 Resumo WPP</button>
+          <button id="copyFullWppBtn" class="big-btn btn-sec" type="button" style="margin-top:0; border-color:var(--green); color:var(--green);">📝 Lista Completa WPP</button>
+        </div>
       </div>
 
       <div class="panel">
@@ -720,7 +723,7 @@
 
       <div class="panel editor-only">
         <h2>Backup / Restauração (JSON)</h2>
-        <textarea id="backupArea" rows="4" placeholder="Cole um backup JSON aqui para restaurar..."></textarea>
+        <textarea id="backupArea" rows="4" placeholder="Cole um backup JSON aqui para restaurar (ou o JSON da notinha gerado pelo chat)..."></textarea>
         <div class="row-2" style="margin-top:8px;">
           <button id="exportJsonBtn" class="big-btn btn-sec" type="button" style="margin-top:0;">Copiar Backup</button>
           <button id="importJsonBtn" class="big-btn btn-sec" type="button" style="margin-top:0;">Restaurar JSON</button>
@@ -1379,7 +1382,7 @@
       showToast("Item removido.");
     });
 
-    // WHATSAPP
+    // WHATSAPP — RESUMO
     $("copyWppBtn").addEventListener("click", () => {
       const total = state.items.reduce((s, it) => s + itemSubtotal(it), 0);
       const realTotal = (state.receipts || []).reduce((s, r) => s + Number(r.amount || 0), 0);
@@ -1397,6 +1400,32 @@
       });
       navigator.clipboard?.writeText(lines.join("\n"));
       showToast("Resumo copiado para o WhatsApp!");
+    });
+
+    // WHATSAPP — LISTA COMPLETA
+    $("copyFullWppBtn").addEventListener("click", () => {
+      const total = state.items.reduce((s, it) => s + itemSubtotal(it), 0);
+      const realTotal = (state.receipts || []).reduce((s, r) => s + Number(r.amount || 0), 0);
+      const lines = [
+        "*🎉 Réveillon 2027 — Lista Completa (11 pessoas)*",
+        `Estimado: *${fmt(total)}* (${fmt(total / PEOPLE)}/pessoa)`
+      ];
+      if (realTotal > 0) {
+        lines.push(`Real pago: *${fmt(realTotal)}* (*${fmt(realTotal / PEOPLE)}/pessoa*)`);
+      }
+      CAT_ORDER.forEach(cat => {
+        const items = state.items.filter(it => it.cat === cat && (it.qty > 0 || it.owned));
+        if (!items.length) return;
+        const secSub = items.reduce((s, it) => s + itemSubtotal(it), 0);
+        lines.push("", `*${cat}* (${fmt(secSub)})`);
+        items.forEach(it => {
+          const icon = it.owned ? "🟣" : it.checked ? "✅" : "⬜";
+          const extra = it.owned ? ` (já temos${it.who ? " - " + it.who : ""})` : ` — ${fmt(itemSubtotal(it))}`;
+          lines.push(`${icon} ${fmtQty(it.qty)} ${it.unit} ${it.name}${extra}`);
+        });
+      });
+      navigator.clipboard?.writeText(lines.join("\n"));
+      showToast("Lista completa copiada!");
     });
 
     // BACKUP / RESTORE / RESET
